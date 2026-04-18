@@ -1,0 +1,19 @@
+# Build artifacts
+build/
+dist/
+
+# Compiled classes
+*.class
+
+# macOS
+.DS_Store
+
+# Editor / IDE
+.vscode/
+.idea/
+*.iml
+.claude/
+
+# Java
+*.log
+hs_err_pid*.log
