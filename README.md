@@ -56,7 +56,9 @@ A feature-rich real-time audio metering application built in pure Java Swing, mo
 ### Pre-built binaries
 See [Releases](../../releases) for:
 - `VUMeter.jar` — cross-platform runnable JAR
-- `VUMeter.app` — standalone macOS app (tar or zip)
+- `VUMeter-arm64.app.tar.gz` — standalone Apple Silicon macOS app
+- `VUMeter-x86_64.app.tar.gz` — standalone Intel macOS app (when built)
+- `VUMeter-universal2.app.tar.gz` — runs on both architectures (when built with a Universal2 JDK)
 
 ### From source
 
@@ -83,6 +85,56 @@ open dist/VUMeter.app           # macOS
 ./build.sh all      # same as 'app'
 ./build.sh clean    # remove build + dist directories
 ```
+
+### Signed / Universal2 builds
+```bash
+# Sign with an Apple Developer ID (removes Gatekeeper warnings for recipients)
+APPLE_DEVELOPER_ID="Developer ID Application: Jane Doe (ABCD1234EF)" ./build.sh app
+
+# Produce a Universal2 .app that runs natively on both arm64 and x86_64.
+# Requires a Universal2 JDK (e.g. Azul Zulu macOS Universal).
+UNIVERSAL_JDK_HOME=/Library/Java/JavaVirtualMachines/zulu-21-universal.jdk/Contents/Home \
+  ./build.sh app
+```
+
+## macOS Troubleshooting
+
+If a recipient's Mac refuses to launch `VUMeter.app` with one of:
+
+- *"VUMeter is damaged and can't be opened. Move it to the Trash."*
+- *"VUMeter.app can't be opened because Apple cannot check it for malicious software."*
+- *"...cannot be opened because the developer cannot be verified."*
+
+… that's **Gatekeeper** blocking the unsigned app because macOS tagged it with `com.apple.quarantine` when the file was downloaded / AirDropped / received.
+
+### Fastest fix (after extracting the .tar.gz)
+```bash
+curl -fsSL https://raw.githubusercontent.com/PabloMessier/StereoVUMeter/main/scripts/install-macos.sh | bash -s -- /path/to/VUMeter.app
+# or, if you've cloned the repo:
+./scripts/install-macos.sh /path/to/VUMeter.app
+```
+
+That script strips the quarantine attribute, applies an ad-hoc signature, and launches the app.
+
+### Manual fix
+```bash
+xattr -cr /path/to/VUMeter.app
+codesign --force --deep --sign - /path/to/VUMeter.app
+open /path/to/VUMeter.app
+```
+
+### "Can't open because this application does not support this Mac"
+This means an **architecture mismatch** — the `.app` was built on Apple Silicon and the recipient is on an Intel Mac (or vice versa). Fixes:
+
+1. **Use the `.jar` instead.** It runs on any architecture that has Java installed:
+   ```bash
+   java -jar VUMeter.jar
+   ```
+2. **Build for their architecture.** `./build.sh app` on their machine produces a native build automatically.
+3. **Build a Universal2 .app** (runs on both) using a Universal2 JDK — see "Signed / Universal2 builds" above.
+
+### Permanent fix: code sign + notarize
+For a `.app` that launches cleanly on any Mac without workarounds, you need an Apple Developer ID ($99/yr) and need to both **sign** and **notarize** the app. See Apple's `notarytool` documentation. The `APPLE_DEVELOPER_ID` env var in `build.sh` handles the signing step; notarization is a separate post-build step.
 
 ## Project Layout
 
